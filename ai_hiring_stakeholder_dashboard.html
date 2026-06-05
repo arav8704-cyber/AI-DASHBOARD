@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Hiring Stakeholder Impact Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 24px;
+      color: #222;
+    }
+    .container {
+      max-width: 1100px;
+      margin: auto;
+      background: white;
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    }
+    h1 {
+      margin-top: 0;
+      color: #1f3a5f;
+    }
+    .scenario {
+      background: #eef4ff;
+      padding: 16px;
+      border-left: 5px solid #1f77b4;
+      border-radius: 8px;
+      margin-bottom: 24px;
+    }
+    label {
+      font-weight: bold;
+      display: block;
+      margin-top: 12px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      box-sizing: border-box;
+    }
+    button {
+      margin-top: 16px;
+      background: #1f77b4;
+      color: white;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #155f91;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 18px;
+    }
+    th, td {
+      border-bottom: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background: #1f3a5f;
+      color: white;
+    }
+    .card {
+      background: #fafafa;
+      border: 1px solid #ddd;
+      padding: 16px;
+      border-radius: 12px;
+    }
+    .recommendation {
+      background: #fff7e6;
+      border-left: 5px solid #f0a500;
+      padding: 16px;
+      border-radius: 8px;
+      margin-top: 24px;
+      line-height: 1.5;
+    }
+    .small {
+      font-size: 0.9rem;
+      color: #555;
+    }
+    @media (max-width: 800px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AI Hiring Stakeholder Impact Dashboard</h1>
+
+    <div class="scenario">
+      <strong>Decision Scenario:</strong>
+      <p id="scenarioText">
+        A large company is considering using AI software to automatically screen and reject job applicants before a human recruiter reviews them.
+      </p>
+    </div>
+
+    <label for="decision">Edit the company decision or technology deployment:</label>
+    <textarea id="decision" rows="3">A large company is considering using AI software to automatically screen and reject job applicants before a human recruiter reviews them.</textarea>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Add / Rate Stakeholders</h2>
+        <label>Stakeholder</label>
+        <input id="stakeholderName" placeholder="Example: Job Applicants" />
+
+        <label>Power (1-10)</label>
+        <input id="power" type="number" min="1" max="10" value="5" />
+
+        <label>Legitimacy (1-10)</label>
+        <input id="legitimacy" type="number" min="1" max="10" value="5" />
+
+        <label>Urgency (1-10)</label>
+        <input id="urgency" type="number" min="1" max="10" value="5" />
+
+        <button onclick="addStakeholder()">Add Stakeholder</button>
+        <button onclick="resetDefault()">Reset Example Data</button>
+
+        <p class="small">
+          Power = ability to influence the company. Legitimacy = how valid their claim is.
+          Urgency = how time-sensitive or serious their concern is.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>Dashboard Summary</h2>
+        <p><strong>Most Visible Stakeholder:</strong> <span id="visible"></span></p>
+        <p><strong>Most Vulnerable Stakeholder:</strong> <span id="vulnerable"></span></p>
+        <p><strong>Highest Overall Concern:</strong> <span id="highest"></span></p>
+      </div>
+    </div>
+
+    <h2>Stakeholder Rankings</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Stakeholder</th>
+          <th>Power</th>
+          <th>Legitimacy</th>
+          <th>Urgency</th>
+          <th>Total Score</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Total Stakeholder Concern</h2>
+        <canvas id="barChart"></canvas>
+      </div>
+      <div class="card">
+        <h2>Power vs. Legitimacy</h2>
+        <canvas id="scatterChart"></canvas>
+      </div>
+    </div>
+
+    <div class="recommendation">
+      <h2>Recommendation</h2>
+      <p id="recommendationText"></p>
+    </div>
+  </div>
+
+  <script>
+    let stakeholders = [
+      { name: "Job Applicants", power: 3, legitimacy: 10, urgency: 9 },
+      { name: "HR Department", power: 7, legitimacy: 8, urgency: 7 },
+      { name: "Company Executives", power: 10, legitimacy: 7, urgency: 6 },
+      { name: "AI Vendor", power: 6, legitimacy: 5, urgency: 5 },
+      { name: "Regulators", power: 9, legitimacy: 9, urgency: 8 },
+      { name: "Existing Employees", power: 5, legitimacy: 7, urgency: 5 },
+      { name: "Shareholders", power: 8, legitimacy: 6, urgency: 6 }
+    ];
+
+    let barChart;
+    let scatterChart;
+
+    document.getElementById("decision").addEventListener("input", function() {
+      document.getElementById("scenarioText").innerText = this.value;
+      updateRecommendation();
+    });
+
+    function addStakeholder() {
+      const name = document.getElementById("stakeholderName").value.trim();
+      const power = Number(document.getElementById("power").value);
+      const legitimacy = Number(document.getElementById("legitimacy").value);
+      const urgency = Number(document.getElementById("urgency").value);
+
+      if (!name || power < 1 || power > 10 || legitimacy < 1 || legitimacy > 10 || urgency < 1 || urgency > 10) {
+        alert("Please enter a stakeholder name and scores from 1 to 10.");
+        return;
+      }
+
+      stakeholders.push({ name, power, legitimacy, urgency });
+      document.getElementById("stakeholderName").value = "";
+      renderDashboard();
+    }
+
+    function resetDefault() {
+      stakeholders = [
+        { name: "Job Applicants", power: 3, legitimacy: 10, urgency: 9 },
+        { name: "HR Department", power: 7, legitimacy: 8, urgency: 7 },
+        { name: "Company Executives", power: 10, legitimacy: 7, urgency: 6 },
+        { name: "AI Vendor", power: 6, legitimacy: 5, urgency: 5 },
+        { name: "Regulators", power: 9, legitimacy: 9, urgency: 8 },
+        { name: "Existing Employees", power: 5, legitimacy: 7, urgency: 5 },
+        { name: "Shareholders", power: 8, legitimacy: 6, urgency: 6 }
+      ];
+      renderDashboard();
+    }
+
+    function total(s) {
+      return s.power + s.legitimacy + s.urgency;
+    }
+
+    function renderDashboard() {
+      const sorted = [...stakeholders].sort((a, b) => total(b) - total(a));
+      const tableBody = document.getElementById("tableBody");
+      tableBody.innerHTML = "";
+
+      sorted.forEach(s => {
+        tableBody.innerHTML += `
+          <tr>
+            <td>${s.name}</td>
+            <td>${s.power}</td>
+            <td>${s.legitimacy}</td>
+            <td>${s.urgency}</td>
+            <td>${total(s)}</td>
+          </tr>
+        `;
+      });
+
+      const mostVisible = [...stakeholders].sort((a, b) => (b.power + b.urgency) - (a.power + a.urgency))[0];
+      const mostVulnerable = [...stakeholders].sort((a, b) => ((b.legitimacy + b.urgency) - b.power) - ((a.legitimacy + a.urgency) - a.power))[0];
+      const highestConcern = sorted[0];
+
+      document.getElementById("visible").innerText = `${mostVisible.name} (high power/urgency)`;
+      document.getElementById("vulnerable").innerText = `${mostVulnerable.name} (high legitimacy/urgency but lower power)`;
+      document.getElementById("highest").innerText = `${highestConcern.name} with a score of ${total(highestConcern)}`;
+
+      updateCharts(sorted);
+      updateRecommendation();
+    }
+
+    function updateCharts(sorted) {
+      const labels = sorted.map(s => s.name);
+      const scores = sorted.map(s => total(s));
+
+      if (barChart) barChart.destroy();
+      if (scatterChart) scatterChart.destroy();
+
+      barChart = new Chart(document.getElementById("barChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Total Score",
+            data: scores
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, max: 30 } }
+        }
+      });
+
+      scatterChart = new Chart(document.getElementById("scatterChart"), {
+        type: "bubble",
+        data: {
+          datasets: stakeholders.map(s => ({
+            label: s.name,
+            data: [{ x: s.power, y: s.legitimacy, r: s.urgency + 3 }]
+          }))
+        },
+        options: {
+          responsive: true,
+          scales: {
+            x: { min: 0, max: 10, title: { display: true, text: "Power" } },
+            y: { min: 0, max: 10, title: { display: true, text: "Legitimacy" } }
+          }
+        }
+      });
+    }
+
+    function updateRecommendation() {
+      const mostVulnerable = [...stakeholders].sort((a, b) => ((b.legitimacy + b.urgency) - b.power) - ((a.legitimacy + a.urgency) - a.power))[0];
+      const top = [...stakeholders].sort((a, b) => total(b) - total(a))[0];
+
+      document.getElementById("recommendationText").innerText =
+        `The company should not fully automate applicant screening without human review. The dashboard shows that ${mostVulnerable.name} are especially vulnerable because their concerns are highly legitimate and urgent, but they have less direct power over the decision. The best recommendation is to use AI as a support tool, not a final decision-maker. The company should require human review before rejection, audit the AI system for bias, clearly explain how applicant data is used, and create an appeal process. This balances efficiency for the company with fairness, transparency, and stakeholder protection.`;
+    }
+
+    renderDashboard();
+  </script>
+</body>
+</html>
